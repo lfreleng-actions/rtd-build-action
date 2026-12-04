@@ -305,6 +305,16 @@ class UmbrellaDerivation(unittest.TestCase):
             with self.assertRaises(NamingError):
                 _ = umbrella_from_url(value)
 
+    def test_rejects_hosts_urlparse_cannot_read(self) -> None:
+        """A malformed host is a URL with no recognisable umbrella."""
+        for value in (
+            "http://[gerrit.onap.org",
+            "https://[gerrit]/r",
+            "https://gerrit.onap\uff03.org/r",
+        ):
+            with self.subTest(value=value), self.assertRaises(NamingError):
+                _ = umbrella_from_url(value)
+
     def test_prefers_the_server_url(self) -> None:
         """Where both arrive, the server URL wins."""
         self.assertEqual(
@@ -894,6 +904,12 @@ class RepositoryUrl(unittest.TestCase):
     def test_rejects_a_url_with_no_review_segment(self) -> None:
         with self.assertRaises(NamingError):
             _ = repository_url_from_change("https://gerrit.onap.org/", "cps")
+
+    def test_rejects_a_host_urlparse_cannot_read(self) -> None:
+        """A malformed host is a URL with no recognisable review path."""
+        for value in ("https://[x/c/1", "https://[x]/r/c/cps/+/1"):
+            with self.subTest(value=value), self.assertRaises(NamingError):
+                _ = repository_url_from_change(value, "cps")
 
     def test_prefers_the_server_url(self) -> None:
         """Joining the server URL needs no knowledge of review layout."""

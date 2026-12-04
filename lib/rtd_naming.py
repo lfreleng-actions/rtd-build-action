@@ -94,7 +94,13 @@ def umbrella_from_url(url: str) -> str:
         msg = "Cannot derive an umbrella from an empty URL"
         raise NamingError(msg)
 
-    host = urlparse(url.strip()).hostname or ""
+    try:
+        host = urlparse(url.strip()).hostname or ""
+    except ValueError as exc:
+        # urlparse refuses a malformed host, such as an unclosed IPv6
+        # bracket; that is a URL with no recognisable umbrella.
+        msg = f"Cannot derive an umbrella from {url!r}: {exc}"
+        raise NamingError(msg) from exc
     if not host:
         # Tolerate a bare host or a value with no scheme.
         host = url.strip().split("/")[0]
@@ -171,8 +177,13 @@ def repository_url_from_change(change_url: str, gerrit_project: str) -> str:
         msg = "Cannot derive a repository URL without a Gerrit project"
         raise NamingError(msg)
 
-    parsed = urlparse(change_url.strip())
-    if not parsed.scheme or not parsed.hostname:
+    try:
+        parsed = urlparse(change_url.strip())
+        hostname = parsed.hostname
+    except ValueError as exc:
+        msg = f"Cannot derive a repository URL from {change_url!r}: {exc}"
+        raise NamingError(msg) from exc
+    if not parsed.scheme or not hostname:
         msg = f"Cannot derive a repository URL from {change_url!r}"
         raise NamingError(msg)
 
