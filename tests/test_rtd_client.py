@@ -376,6 +376,19 @@ class SupportedVersions(unittest.TestCase):
             ):
                 require_supported_version(version)
 
+    def test_compares_release_numbers_of_any_length(self) -> None:
+        """int refuses more than 4300 digits; the comparison must not."""
+        long = "1" * 5000
+        for version in (long, f"0.{long}", f"{long}!0.1.0"):
+            with self.subTest(version=version[:12]):
+                require_supported_version(version)
+        for version in (f"0.10.{long}", f"0!0.{'0' * 5000}9"):
+            with (
+                self.subTest(version=version[:12]),
+                self.assertRaisesRegex(ReadTheDocsError, "first lftools-uv release"),
+            ):
+                require_supported_version(version)
+
     def test_refuses_a_value_that_is_not_a_release(self) -> None:
         with self.assertRaisesRegex(ReadTheDocsError, "not a release number"):
             require_supported_version("latest")
