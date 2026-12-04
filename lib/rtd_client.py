@@ -22,6 +22,7 @@ import shutil
 import subprocess
 import time
 from dataclasses import dataclass
+from decimal import Decimal
 from typing import cast, final
 
 log = logging.getLogger(__name__)
@@ -78,7 +79,9 @@ def retry_wait(command: str, detail: str, attempt: int) -> int | None:
     if _THROTTLED.search(detail):
         hint = _THROTTLE_HINT.search(detail)
         # One second beyond the hint, as Read the Docs rounds it down.
-        wait = int(hint.group(1)) + 1 if hint else 1 << attempt
+        # Capped as a Decimal first: int refuses more than 4300 digits.
+        named = min(Decimal(hint.group(1)), Decimal(MAX_WAIT)) if hint else None
+        wait = int(named) + 1 if named is not None else 1 << attempt
         return min(wait, MAX_WAIT)
     if _SERVER_ERROR.search(detail) and command in _REPEATABLE:
         return min(1 << attempt, MAX_WAIT)

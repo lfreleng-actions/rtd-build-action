@@ -28,6 +28,7 @@ from lib.rtd_client import (  # noqa: E402 - path set above
     ReadTheDocsClient,
     ReadTheDocsError,
     TransientError,
+    retry_wait,
 )
 
 THROTTLED = (
@@ -88,6 +89,15 @@ class TransientFailures(unittest.TestCase):
         )
         _ = client.build_details("onap-cps", "35")
         self.assertEqual(waits, [60])
+
+    def test_caps_a_hint_of_any_length(self) -> None:
+        """int refuses more than 4300 digits; the cap must not."""
+        self.assertEqual(
+            retry_wait("project-details", THROTTLED.format("9" * 5000), 1), 60
+        )
+        self.assertEqual(
+            retry_wait("project-details", THROTTLED.format("0" * 5000 + "7"), 1), 8
+        )
 
     def test_retries_a_server_error_on_a_read(self) -> None:
         client, waits, runner = self._client(
