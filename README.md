@@ -341,4 +341,21 @@ discovery, version activation, a failing build, the handling of
 superseded builds, the retrying of transient API failures and polling
 through them once a build has started.
 
+### Fuzzing
+
+Three [Atheris](https://github.com/google/atheris) harnesses check the
+code that parses caller input: `tests/fuzz_rtd_naming.py` (slugs and
+project overrides), `tests/fuzz_gerrit_urls.py` (umbrella and repository
+URL derivation) and `tests/fuzz_version_checks.py` (the `lftools_version`
+gate and the throttle hint). The organisation's daily fuzz job runs
+them; `tests/test_fuzz_harnesses.py` replays their seeds in the suite
+above. To fuzz one by hand from the repository root:
+
+```bash
+pip install atheris
+python3 tests/fuzz_rtd_naming.py -max_total_time=60
+```
+
+Name input files instead to replay them once.
+
 [lftools-uv]: https://github.com/lfreleng-actions/lftools-uv
