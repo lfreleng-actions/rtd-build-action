@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import re
+from decimal import Decimal
 
 from lib.rtd_client import ReadTheDocsError
 
@@ -40,9 +41,11 @@ def require_supported_version(version: str) -> None:
     if release is None:
         msg = f"lftools_version {version!r} is not a release number"
         raise ReadTheDocsError(msg)
-    if int(release.group("epoch") or 0) > 0:
+    # Decimal rather than int: int refuses a string of more than 4300
+    # digits, and a release number may be any length.
+    if Decimal(release.group("epoch") or 0) > 0:
         return
-    numbers = tuple(int(part) for part in release.group("release").split("."))
+    numbers = tuple(Decimal(part) for part in release.group("release").split("."))
     width = max(len(numbers), len(MINIMUM_VERSION))
     padded = numbers + (0,) * (width - len(numbers))
     minimum = MINIMUM_VERSION + (0,) * (width - len(MINIMUM_VERSION))

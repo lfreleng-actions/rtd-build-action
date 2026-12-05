@@ -28,6 +28,7 @@ from lib.rtd_client import (  # noqa: E402 - path set above
     ReadTheDocsClient,
     ReadTheDocsError,
     TransientError,
+    retry_wait,
 )
 
 THROTTLED = (
@@ -88,6 +89,15 @@ class TransientFailures(unittest.TestCase):
         )
         _ = client.build_details("onap-cps", "35")
         self.assertEqual(waits, [60])
+
+    def test_caps_a_hint_of_any_length(self) -> None:
+        """int refuses more than 4300 digits; the cap must not."""
+        self.assertEqual(
+            retry_wait("project-details", THROTTLED.format("9" * 5000), 1), 60
+        )
+        self.assertEqual(
+            retry_wait("project-details", THROTTLED.format("0" * 5000 + "7"), 1), 8
+        )
 
     def test_retries_a_server_error_on_a_read(self) -> None:
         client, waits, runner = self._client(
@@ -372,6 +382,19 @@ class SupportedVersions(unittest.TestCase):
         ):
             with (
                 self.subTest(version=version),
+                self.assertRaisesRegex(ReadTheDocsError, "first lftools-uv release"),
+            ):
+                require_supported_version(version)
+
+    def test_compares_release_numbers_of_any_length(self) -> None:
+        """int refuses more than 4300 digits; the comparison must not."""
+        long = "1" * 5000
+        for version in (long, f"0.{long}", f"{long}!0.1.0"):
+            with self.subTest(version=version[:12]):
+                require_supported_version(version)
+        for version in (f"0.10.{long}", f"0!0.{'0' * 5000}9"):
+            with (
+                self.subTest(version=version[:12]),
                 self.assertRaisesRegex(ReadTheDocsError, "first lftools-uv release"),
             ):
                 require_supported_version(version)
